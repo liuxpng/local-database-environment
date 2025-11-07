@@ -1,0 +1,95 @@
+# Elasticsearch 配置文件
+# Elasticsearch Configuration File
+
+# 集群配置
+cluster.name: "local-cluster"
+node.name: "local-node"
+
+# 网络配置
+network.host: 0.0.0.0
+http.port: 9200
+transport.port: 9300
+
+# 发现和集群形成配置
+discovery.type: single-node
+
+# 路径配置
+path.data: /usr/share/elasticsearch/data
+path.logs: /usr/share/elasticsearch/logs
+
+# 内存配置
+bootstrap.memory_lock: true
+
+# HTTP配置
+http.cors.enabled: true
+http.cors.allow-origin: "*"
+http.cors.allow-methods: OPTIONS, HEAD, GET, POST, PUT, DELETE
+http.cors.allow-headers: X-Requested-With,X-Auth-Token,Content-Type,Content-Length
+http.max_content_length: 200mb
+
+# 索引配置
+indices.memory.index_buffer_size: 30%
+indices.memory.min_index_buffer_size: 48mb
+
+# 分片配置
+cluster.routing.allocation.disk.threshold_enabled: true
+cluster.routing.allocation.disk.watermark.low: 90%
+cluster.routing.allocation.disk.watermark.high: 95%
+cluster.routing.allocation.disk.watermark.flood_stage: 97%
+
+# 字段数据缓存
+indices.fielddata.cache.size: 20%
+
+# 查询缓存
+indices.queries.cache.size: 10%
+
+# 请求缓存
+indices.requests.cache.size: 1%
+
+# 索引生命周期管理
+xpack.ilm.enabled: false
+
+# 监控配置（开发环境禁用）
+xpack.monitoring.enabled: false
+xpack.monitoring.collection.enabled: false
+
+# 安全配置（开发环境禁用）
+xpack.security.enabled: false
+
+# 机器学习（开发环境禁用）
+xpack.ml.enabled: false
+
+# SQL（开发环境可用）
+xpack.sql.enabled: true
+
+# 图形功能（开发环境可用）
+xpack.graph.enabled: true
+
+# 警告配置
+logger.org.elasticsearch.discovery: INFO
+logger.org.elasticsearch.cluster.routing: INFO
+logger.org.elasticsearch.indices: INFO
+logger.org.elasticsearch.index: INFO
+logger.org.elasticsearch.search: INFO
+logger.org.elasticsearch.http: INFO
+
+# 垃圾回收日志
+monitor.jvm.gc.warn: 1000ms
+monitor.jvm.gc.info: 700ms
+debug: 400ms
+
+# 慢查询日志
+index.search.slowlog.threshold.query.warn: 10s
+index.search.slowlog.threshold.query.info: 5s
+debug: 2s
+trace: 500ms
+
+index.search.slowlog.threshold.fetch.warn: 1s
+index.search.slowlog.threshold.fetch.info: 800ms
+debug: 500ms
+trace: 200ms
+
+index.indexing.slowlog.threshold.index.warn: 10s
+index.indexing.slowlog.threshold.index.info: 5s
+debug: 2s
+trace: 500ms
