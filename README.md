@@ -43,84 +43,81 @@ nano .env
 ### 3. 启动服务
 
 ```bash
-# 使用安装脚本（推荐）
-./scripts/install.sh
-
-# 或者直接启动
+# 使用优化版启动脚本
 ./scripts/start.sh
 ```
 
 ### 4. 验证服务
 
 ```bash
-./scripts/status.sh
+# 查看服务状态
+docker compose ps
+
+# 查看服务日志
+docker compose logs
 ```
 
 ## 📊 服务访问信息
 
-| 服务 | 地址 | 端口 | 默认凭据 | 说明 |
-|------|------|------|----------|------|
-| MySQL | localhost | 3306 | root/admin123 | 关系型数据库 |
-| MongoDB | localhost | 27017 | 无认证 | 文档型数据库 |
-| Redis | localhost | 6379 | 无认证 | 内存数据库 |
-| Elasticsearch | localhost | 9200 | 无认证 | 搜索引擎 |
-| Kibana | localhost | 5601 | 无认证 | 数据可视化 |
+| 服务 | 地址 | 端口 | 默认凭据 | 认证状态 | 说明 |
+|------|------|------|----------|----------|------|
+| MySQL | localhost | 3306 | root/admin123 | ✅ 需要认证 | 关系型数据库 |
+| MongoDB | localhost | 27017 | root/mongodb123 | ✅ 需要认证 | 文档型数据库 |
+| Redis | localhost | 6379 | redis123 | ✅ 需要认证 | 内存数据库 |
+| Elasticsearch | localhost | 9200 | 无认证 | ❌ 无需认证 | 搜索引擎 |
+| Kibana | localhost | 5601 | 通过Web界面登录 | ❌ 无需认证 | 数据可视化 |
+
+### 🔐 认证配置说明
+
+#### Elasticsearch & Kibana 认证配置
+- **Elasticsearch**: 禁用认证 (`xpack.security.enabled=false`)，允许开放访问
+- **Kibana**: 开放访问，无需密码
+
+#### 访问方式
+```bash
+# Elasticsearch - 无需认证
+curl http://localhost:9200/_cluster/health
+
+# Kibana - 通过Web界面登录
+# 访问 http://localhost:5601 无需登录，自动进入Kibana页面
+```
 
 ## 🔧 管理脚本
 
-### 服务管理
+### 服务管理（优化版）
 ```bash
-# 启动服务
+# 启动服务 - 包含端口检查、健康验证、智能等待
 ./scripts/start.sh
 
-# 停止服务
+# 停止服务 - 优雅停止、超时处理、使用统计
 ./scripts/stop.sh
-
-# 检查状态
-./scripts/status.sh
-
-# 重置数据（会删除所有数据）
-./scripts/reset.sh
 ```
 
-### Docker 命令
+### 手动 Docker 命令
 ```bash
+# 查看服务状态
+docker compose ps
+
 # 查看日志
-docker-compose logs -f [service-name]
+docker compose logs -f [service-name]
 
 # 重启单个服务
-docker-compose restart [service-name]
+docker compose restart [service-name]
 
 # 进入容器
-docker-compose exec [service-name] bash
+docker compose exec [service-name] bash
 
 # 查看资源使用
 docker stats
 ```
 
+
 ## 📁 项目结构
 
 ```
 local-database-environment/
-├── .env                          # 主配置文件
+├── .env.example                  # 主配置文件(示例文件)
 ├── docker-compose.yml            # Docker Compose 编排文件
-├── mysql/                        # MySQL配置
-│   ├── Dockerfile
-│   ├── my.cnf                    # MySQL配置
-│   └── init/
-│       └── init.sql              # 初始化脚本
-├── mongodb/                      # MongoDB配置
-│   ├── Dockerfile
-│   └── mongod.conf              # MongoDB配置
-├── redis/                        # Redis配置
-│   ├── Dockerfile
-│   └── redis.conf               # Redis配置
-├── elasticsearch/                # Elasticsearch配置
-│   ├── Dockerfile
-│   └── elasticsearch.yml        # ES配置
-├── kibana/                       # Kibana配置
-│   ├── Dockerfile
-│   └── kibana.yml               # Kibana配置
 ├── data/                         # 数据持久化目录
 │   ├── mysql/
 │   ├── mongodb/
@@ -132,13 +129,68 @@ local-database-environment/
 │   ├── redis/
 │   ├── elasticsearch/
 │   └── kibana/
-├── scripts/                      # 管理脚本
-│   ├── install.sh               # 安装脚本
-│   ├── start.sh                 # 启动脚本
-│   ├── stop.sh                  # 停止脚本
-│   ├── status.sh                # 状态检查
-│   └── reset.sh                 # 重置脚本
+├── scripts/                      # 管理脚本（优化版）
+│   ├── start.sh                 # 智能启动脚本 - 端口检查、健康验证
+│   ├── stop.sh                  # 优雅停止脚本 - 超时处理、使用统计
+│   └── common.sh                # 公共函数库
 └── README.md                    # 项目文档
+```
+
+## 🆕 脚本优化特性
+
+### start.sh 智能启动
+- ✅ **Docker 状态检查** - 启动前验证 Docker 是否运行
+- ✅ **配置文件验证** - 检查 `.env` 文件完整性
+- ✅ **端口占用检测** - 自动检测关键端口是否被占用
+- ✅ **智能等待机制** - 循环检查服务健康状况，最长等待60秒
+- ✅ **彩色输出** - 清晰的颜色区分信息类型
+- ✅ **详细服务信息** - 从 `.env` 读取配置显示连接信息
+- ✅ **健康状态检查** - 验证核心服务是否正常启动
+- ✅ **错误处理和恢复** - 完善的错误检测和日志查看
+
+### stop.sh 优雅停止
+- ✅ **依赖顺序停止** - 按 Kibana→Elasticsearch→Redis→MongoDB→MySQL 顺序
+- ✅ **超时处理** - 60秒超时时间，超时则强制停止
+- ✅ **服务状态验证** - 停止前显示当前运行的服务
+- ✅ **磁盘使用统计** - 显示数据和日志目录大小
+- ✅ **用户确认机制** - 执行前需要用户确认
+- ✅ **错误恢复** - 优雅停止失败时尝试强制停止
+- ✅ **后续操作建议** - 提供清理、备份等操作提示
+
+## 💾 数据备份与恢复
+
+### 备份数据
+```bash
+# 备份数据目录
+tar -czf backup-$(date +%Y%m%d-%H%M%S).tar.gz data/
+
+# 备份日志目录
+tar -czf logs-backup-$(date +%Y%m%d-%H%M%S).tar.gz logs/
+
+# 备份配置文件
+tar -czf config-backup-$(date +%Y%m%d-%H%M%S).tar.gz .env docker-compose.yml
+```
+
+### 恢复数据
+```bash
+# 恢复数据（确保服务已停止）
+./scripts/stop.sh
+tar -xzf backup-20231101-120000.tar.gz
+
+# 重新启动服务
+./scripts/start.sh
+```
+
+### 清理环境
+```bash
+# 停止服务
+./scripts/stop.sh
+
+# 清理数据和日志（谨慎操作）
+rm -rf data/ logs/
+
+# 重启服务将重新创建目录
+./scripts/start.sh
 ```
 
 ## ⚙️ 配置说明
@@ -158,8 +210,6 @@ TZ=Asia/Shanghai
 MYSQL_VERSION=8.0
 MYSQL_ROOT_PASSWORD=admin123
 MYSQL_DATABASE=testdb
-MYSQL_USER=testuser
-MYSQL_PASSWORD=testpass
 MYSQL_PORT=3306
 ```
 
@@ -168,6 +218,9 @@ MYSQL_PORT=3306
 MONGODB_VERSION=6.0
 MONGODB_PORT=27017
 MONGODB_DATABASE=testdb
+# MongoDB认证
+MONGODB_ROOT_USERNAME=root
+MONGODB_ROOT_PASSWORD=mongodb123
 ```
 
 ### Redis 配置
@@ -176,49 +229,39 @@ REDIS_VERSION=7.0
 REDIS_PORT=6379
 REDIS_MAXMEMORY=512mb
 REDIS_MAXMEMORY_POLICY=allkeys-lru
+# Redis认证
+REDIS_PASSWORD=redis123
 ```
 
 ### Elasticsearch 配置
 ```bash
-ELASTICSEARCH_VERSION=8.8.0
+ELASTICSEARCH_VERSION=9.1.4
 ELASTICSEARCH_PORT=9200
 ELASTICSEARCH_CLUSTER_NAME=local-cluster
+ELASTICSEARCH_NODE_NAME=local-node
 ELASTICSEARCH_HEAP_SIZE=1g
 ```
 
 ### Kibana 配置
 ```bash
-KIBANA_VERSION=8.8.0
+KIBANA_VERSION=9.1.4
 KIBANA_PORT=5601
+KIBANA_ELASTICSEARCH_HOST=elasticsearch:9200
 ```
-
-## 📈 性能优化
-
-### MySQL 优化
-- 合理配置 `innodb_buffer_pool_size`
-- 启用查询缓存
-- 配置适当的字符集
-
-### MongoDB 优化
-- 使用 WiredTiger 存储引擎
-- 启用压缩功能
-
-### Redis 优化
-- 合理设置最大内存限制
-- 选择合适的淘汰策略
-- 配置持久化策略
-
-### Elasticsearch 优化
-- 调整 JVM 堆内存大小
-- 配置合适的分片数量
-- 启用缓存机制
 
 ## 🔐 安全说明
 
 ⚠️ **开发环境警告**:
-- 本配置为开发环境，未启用安全认证
+- 本配置为开发环境，部分服务未启用安全认证
 - 请勿在生产环境中直接使用
 - 建议添加防火墙规则和访问控制
+
+### 当前认证配置
+- **MySQL**: ✅ 启用认证 (root/admin123)
+- **MongoDB**: ✅ 启用认证 (root/mongodb123)
+- **Redis**: ✅ 启用认证 (redis123)
+- **Elasticsearch**: ❌ 禁用认证 (开放访问)
+- **Kibana**: ❌ 禁用认证 (开放访问)
 
 ### 生产环境安全建议
 ```bash
@@ -227,6 +270,7 @@ KIBANA_PORT=5601
 # MongoDB: 启用SCRAM认证
 # Redis: 设置requirepass
 # Elasticsearch: 启用X-Pack安全功能
+# Kibana: 配置SSL/TLS加密
 ```
 
 ## 🛡️ 备份与恢复
