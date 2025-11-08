@@ -2,8 +2,6 @@
 
 一个使用 Docker Compose 构建的本地多数据库环境，包含 MySQL、MongoDB、Redis、Elasticsearch 和 Kibana。所有配置通过 `.env` 文件统一管理。
 
-[English Version](#english-version)
-
 ## ✨ 特性
 
 - 🚀 **一键部署**: 使用 Docker Compose 快速启动多个数据库服务
@@ -26,7 +24,7 @@
 ### 1. 克隆项目
 
 ```bash
-git clone <your-repo-url>
+git clone git@github.com:liuxpng/local-database-environment.git
 cd local-database-environment
 ```
 
